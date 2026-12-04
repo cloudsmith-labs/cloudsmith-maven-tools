@@ -19,6 +19,9 @@ jobs:
   test-maven:
     name: Test the Maven extension (Maven ${{ matrix.maven }}${{ matrix.it-java && format(', {0}', matrix.it-java) || '' }})
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +40,7 @@ jobs:
     env:
       MAVEN_VERSION: ${{ matrix.maven }}
       IT_JAVA: ${{ matrix.it-java }}
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
       - name: Check out the repository
@@ -46,6 +50,16 @@ jobs:
 
       - name: Set up the toolchain with mise
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+
+      - name: Resolve dependencies through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: $/.github/actions/cloudsmith-dependencies
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          workspace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          repository: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          maven-domain: ${{ secrets.CLOUDSMITH_DEPS_MAVEN_DOMAIN }}
 
       # Asserts rather than prints: a mismatch means that the leg does not
       # test what its name says.
@@ -80,6 +94,9 @@ jobs:
   test-gradle:
     name: Test the Gradle plugin (Gradle ${{ matrix.gradle }}${{ matrix.it-java && format(', {0}', matrix.it-java) || '' }})
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +112,7 @@ jobs:
     env:
       GRADLE_VERSION: ${{ matrix.gradle }}
       IT_JAVA: ${{ matrix.it-java }}
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
       - name: Check out the repository
@@ -104,6 +122,16 @@ jobs:
 
       - name: Set up the toolchain with mise
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+
+      - name: Resolve dependencies through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: $/.github/actions/cloudsmith-dependencies
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          workspace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          repository: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          maven-domain: ${{ secrets.CLOUDSMITH_DEPS_MAVEN_DOMAIN }}
 
       # Asserts rather than prints: a mismatch means that the leg does not
       # test what its name says.
@@ -128,6 +156,9 @@ jobs:
   test-sbt:
     name: Test the sbt plugin (sbt ${{ matrix.sbt }})
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
     strategy:
       fail-fast: false
       matrix:
@@ -144,6 +175,7 @@ jobs:
     env:
       SBT_VERSION: ${{ matrix.sbt }}
       SCALA_VERSION: ${{ matrix.scala }}
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
       - name: Check out the repository
@@ -153,6 +185,16 @@ jobs:
 
       - name: Set up the toolchain with mise
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+
+      - name: Resolve dependencies through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: $/.github/actions/cloudsmith-dependencies
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          workspace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          repository: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          maven-domain: ${{ secrets.CLOUDSMITH_DEPS_MAVEN_DOMAIN }}
 
       - name: Run the integration tests
         working-directory: sbt-plugin
@@ -177,6 +219,11 @@ jobs:
   build:
     name: Build the jars
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # exchanged for a Cloudsmith token through OIDC
+    env:
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
       - name: Check out the repository
@@ -189,6 +236,16 @@ jobs:
         with:
           # A poisoned cache entry restored here would end up in a release artifact.
           cache: false
+
+      - name: Resolve dependencies through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: $/.github/actions/cloudsmith-dependencies
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          workspace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          repository: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          maven-domain: ${{ secrets.CLOUDSMITH_DEPS_MAVEN_DOMAIN }}
 
       - name: Build the jars
         run: mise run build
