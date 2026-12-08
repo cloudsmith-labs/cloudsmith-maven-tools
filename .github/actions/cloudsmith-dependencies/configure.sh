@@ -52,8 +52,9 @@ allprojects {
 }
 EOF
 
-mkdir -p "${HOME}/.sbt"
-cat > "${HOME}/.sbt/repositories" <<EOF
+# The integration tests clear SBT_OPTS, so their builds do not read this file.
+repositories="${RUNNER_TEMP}/sbt-repositories"
+cat > "${repositories}" <<EOF
 [repositories]
   local
   cloudsmith: ${REPOSITORY_URL}
@@ -73,4 +74,4 @@ EOF
 for file in "${HOME}/.sbt/1.0/cloudsmith-credentials.sbt" "${HOME}/.sbt/1.0/plugins/cloudsmith-credentials.sbt"; do
   printf 'credentials += Credentials("", "%s", "token", "%s")\n' "${host}" "${token}" > "${file}"
 done
-echo "SBT_OPTS=-Dsbt.override.build.repos=true" >> "${GITHUB_ENV}"
+echo "SBT_OPTS=-Dsbt.override.build.repos=true -Dsbt.repository.config=${repositories}" >> "${GITHUB_ENV}"
