@@ -4,8 +4,7 @@
 # home and sbt global base, so these files apply to the outer builds only.
 set -euo pipefail
 
-token="$(cloudsmith credential-helper generic | jq -r .password)"
-echo "::add-mask::${token}"
+token="${CLOUDSMITH_TOKEN}"
 umask 077
 
 mkdir -p "${HOME}/.m2"

@@ -1,5 +1,5 @@
 name: Resolve dependencies through Cloudsmith
-description: Configure Maven, Gradle and sbt for the current user to get every dependency and plugin from one Cloudsmith repository. The cloudsmith CLI from mise must be on PATH.
+description: Configure Maven, Gradle and sbt for the current user to get every dependency and plugin from one Cloudsmith repository.
 
 inputs:
   api-host:
@@ -21,12 +21,20 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Get a Cloudsmith token
+      id: cloudsmith
+      # This commit is not released yet (cloudsmith-io/cloudsmith-cli-action#68). Pin the release after it is released.
+      uses: cloudsmith-io/cloudsmith-cli-action@4e28851a6a46749b89079390896177df331177f3
+      with:
+        api-host: ${{ inputs.api-host }}
+        oidc-namespace: ${{ inputs.workspace }}
+        oidc-service-slug: ${{ inputs.service-slug }}
+        export-auth-token: "true"
+        configure-environment: "false"
+
     - name: Configure Maven, Gradle and sbt
       shell: bash
       env:
-        CLOUDSMITH_API_HOST: https://${{ inputs.api-host }}
-        CLOUDSMITH_ORG: ${{ inputs.workspace }}
-        CLOUDSMITH_SERVICE_SLUG: ${{ inputs.service-slug }}
-        CLOUDSMITH_OIDC_AUDIENCE: https://github.com/${{ github.repository_owner }}
+        CLOUDSMITH_TOKEN: ${{ steps.cloudsmith.outputs.oidc-token }}
         REPOSITORY_URL: https://${{ inputs.maven-domain }}/${{ inputs.workspace }}/${{ inputs.repository }}/
       run: bash "${GITHUB_ACTION_PATH}/configure.sh"
