@@ -49,6 +49,13 @@ beforeSettings { settings ->
 allprojects {
     useCloudsmith(buildscript.repositories)
     useCloudsmith(repositories)
+    // Cloudsmith upstreams do not serve Gradle module metadata yet. The module metadata of
+    // plugin-publish-plugin adds this dependency to its runtime, and its POM marks it optional.
+    buildscript.dependencies.components.withModule('com.gradle.publish:plugin-publish-plugin') { details ->
+        details.allVariants { variant ->
+            variant.withDependencies { dependencies -> dependencies.add('org.gradle.plugin:compatibility-plugin:1.1.0') }
+        }
+    }
 }
 EOF
 
@@ -75,3 +82,6 @@ for file in "${HOME}/.sbt/1.0/cloudsmith-credentials.sbt" "${HOME}/.sbt/1.0/plug
   printf 'credentials += Credentials("", "%s", "token", "%s")\n' "${host}" "${token}" > "${file}"
 done
 echo "SBT_OPTS=-Dsbt.override.build.repos=true -Dsbt.repository.config=${repositories}" >> "${GITHUB_ENV}"
+# Coursier also applies the mirror of ~/.m2/settings.xml. The sbt integration tests keep this
+# variable, so their builds keep their own resolvers.
+echo "COURSIER_MAVEN_SETTINGS=false" >> "${GITHUB_ENV}"
