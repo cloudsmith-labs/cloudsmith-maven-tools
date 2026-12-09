@@ -41,8 +41,10 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write # upload the release assets
+      id-token: write # exchanged for a Cloudsmith token through OIDC
     env:
       TAG: ${{ needs.release-please.outputs.tag }}
+      CLOUDSMITH_DEPS: ${{ secrets.CLOUDSMITH_DEPS_API_HOST != '' }}
 
     steps:
       - name: Check out the release
@@ -56,6 +58,16 @@ jobs:
         with:
           # A poisoned cache entry restored here would end up in a release artifact.
           cache: false
+
+      - name: Resolve dependencies through Cloudsmith
+        if: env.CLOUDSMITH_DEPS == 'true'
+        uses: $/.github/actions/cloudsmith-dependencies
+        with:
+          api-host: ${{ secrets.CLOUDSMITH_DEPS_API_HOST }}
+          workspace: ${{ secrets.CLOUDSMITH_DEPS_ORG }}
+          repository: ${{ secrets.CLOUDSMITH_DEPS_REPO }}
+          service-slug: ${{ secrets.CLOUDSMITH_DEPS_SERVICE_SLUG }}
+          maven-domain: ${{ secrets.CLOUDSMITH_DEPS_MAVEN_DOMAIN }}
 
       - name: Build the jars
         run: mise run build

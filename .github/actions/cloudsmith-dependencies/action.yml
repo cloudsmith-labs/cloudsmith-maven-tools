@@ -1,0 +1,39 @@
+name: Resolve dependencies through Cloudsmith
+description: Configure Maven, Gradle and sbt for the current user to get every dependency and plugin from one Cloudsmith repository.
+
+inputs:
+  api-host:
+    description: Cloudsmith API host, without the scheme.
+    required: true
+  workspace:
+    description: Cloudsmith workspace of the repository.
+    required: true
+  repository:
+    description: Cloudsmith repository that proxies Maven Central and the Gradle Plugin Portal.
+    required: true
+  service-slug:
+    description: Cloudsmith service account that trusts the GitHub Actions OIDC token of this repository.
+    required: true
+  maven-domain:
+    description: Host of the Cloudsmith Maven endpoint.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Get a Cloudsmith token
+      id: cloudsmith
+      uses: cloudsmith-io/cloudsmith-cli-action@b8b25737af58a0fbd0123926518dd334d23c4d5c # v3.5.0
+      with:
+        api-host: ${{ inputs.api-host }}
+        oidc-namespace: ${{ inputs.workspace }}
+        oidc-service-slug: ${{ inputs.service-slug }}
+        export-auth-token: "true"
+        configure-environment: "false"
+
+    - name: Configure Maven, Gradle and sbt
+      shell: bash
+      env:
+        CLOUDSMITH_TOKEN: ${{ steps.cloudsmith.outputs.oidc-token }}
+        REPOSITORY_URL: https://${{ inputs.maven-domain }}/${{ inputs.workspace }}/${{ inputs.repository }}/
+      run: bash "${GITHUB_ACTION_PATH}/configure.sh"
